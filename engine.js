@@ -7,7 +7,7 @@
   'use strict';
 
   // 规则一改就换版本号。每条记录都存下断语当时用的版本，旧记录不会被新规则改写。
-  const RULES_VERSION = '2026-12-11';
+  const RULES_VERSION = '2026-12-12';
 
   // 先天数 -> 卦。lines 自下而上，1 为阳爻，0 为阴爻。
   // ageLo 是这一卦年龄段的下限，每段 20 岁，乾坤是 60 岁以上。
@@ -52,8 +52,9 @@
   // source 说明这条是谁定的：老师讲过的，还是从案例里暂时归出来的。
   const FEATURES = [
     { key: 'black', label: '黑色', kind: 'color', gua: [6], source: '老师定' },
-    { key: 'white', label: '白色', kind: 'color', gua: [1, 2], source: '老师定乾取金色，案例里见到的是白；兑同属金，暂定' },
-    { key: 'red', label: '红色', kind: 'color', gua: [3], source: '老师定' },
+    { key: 'gold', label: '金色', kind: 'color', gua: [1], source: '老师定' },
+    { key: 'white', label: '白色', kind: 'color', gua: [1, 2], source: '乾的案例里见到的是白；兑同属金，暂定' },
+    { key: 'red', label: '赤色', kind: 'color', gua: [3], source: '老师定' },
     { key: 'yellow', label: '黄色或土黄色', kind: 'color', gua: [8], source: '老师定' },
     { key: 'gray', label: '灰色', kind: 'color', gua: [7], source: '只有第 5 例，暂定' },
     { key: 'phone', label: '手机或电子产品', kind: 'tag', gua: [2, 3], source: '案例归纳' },
@@ -62,16 +63,22 @@
     { key: 'bald', label: '秃顶或发少', kind: 'tag', gua: [5], source: '只有第 8 例，暂定' },
   ];
 
-  // 记实情时可以勾选的全部选项。比 FEATURES 多出卦里没有的颜色。
+  // 断语和实情可以用的全部选项。比 FEATURES 多出卦里还没归出来的颜色。
   const OBSERVABLE = {
     colors: [
+      { key: 'red', label: '赤' },
+      { key: 'orange', label: '橙' },
+      { key: 'yellow', label: '黄' },
+      { key: 'green', label: '绿' },
+      { key: 'cyan', label: '青' },
+      { key: 'blue', label: '蓝' },
+      { key: 'purple', label: '紫' },
       { key: 'black', label: '黑' },
       { key: 'white', label: '白' },
       { key: 'gray', label: '灰' },
-      { key: 'red', label: '红' },
-      { key: 'yellow', label: '黄' },
-      { key: 'blue', label: '蓝' },
-      { key: 'green', label: '绿' },
+      { key: 'gold', label: '金' },
+      { key: 'pink', label: '粉' },
+      { key: 'brown', label: '棕' },
     ],
     tags: [
       { key: 'phone', label: '拿着手机' },
@@ -269,6 +276,17 @@
     };
   }
 
+  // 锁定前手动改断语颜色。keys 是要断的颜色；规则带出的保留来源卦，手加的 from 为空。
+  function withColors(prediction, keys) {
+    const picked = Array.isArray(keys) ? keys : [];
+    const ruleColors = prediction.features.filter((f) => f.kind === 'color');
+    const colors = OBSERVABLE.colors
+      .filter((c) => picked.includes(c.key))
+      .map((c) => ruleColors.find((f) => f.key === c.key) || { key: c.key, label: c.label + '色', kind: 'color', from: [] });
+    const tags = prediction.features.filter((f) => f.kind !== 'color');
+    return Object.assign({}, prediction, { features: colors.concat(tags) });
+  }
+
   // 年龄归段：0、20、40、60。
   function bandOf(age) {
     if (age == null || Number.isNaN(age)) return null;
@@ -317,6 +335,7 @@
     pickPerson,
     ageOf,
     predict,
+    withColors,
     bandOf,
     score,
   };

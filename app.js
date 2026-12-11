@@ -181,7 +181,7 @@
   }
 
   function featureText(f) {
-    return f.label + '（' + f.from.map((n) => X.GUA[n].name).join('、') + '）';
+    return f.label + '（' + (f.from.length ? f.from.map((n) => X.GUA[n].name).join('、') : '手加') + '）';
   }
 
   function predictionLine(p) {
@@ -255,22 +255,45 @@
     return { upper: fd.get('upper'), lower: fd.get('lower'), moving: fd.get('moving') || null };
   }
 
+  // 断语颜色：卦变了才按规则重新勾，同一卦里手改的勾选保留。
+  function renderColorPick(p) {
+    const fieldset = $('#color-pick');
+    if (!p) {
+      fieldset.hidden = true;
+      fieldset.dataset.rule = '';
+      return;
+    }
+    const ruleKeys = p.features.filter((f) => f.kind === 'color').map((f) => f.key);
+    const rule = p.name + ':' + ruleKeys.join(',');
+    fieldset.hidden = false;
+    if (fieldset.dataset.rule === rule) return;
+    fieldset.dataset.rule = rule;
+    $('.chips', fieldset).innerHTML = choices('checkbox', 'sayColors', X.OBSERVABLE.colors, ruleKeys);
+  }
+
+  function pickedColors() {
+    return new FormData(castForm).getAll('sayColors');
+  }
+
   function renderPreview() {
     const mode = castForm.mode.value;
     const input = mode === 'gua' ? guaInput() : rawInput.value.trim();
     const empty = mode === 'gua' ? !input.upper || !input.lower : !input;
     if (empty) {
       preview.innerHTML = '';
+      renderColorPick(null);
       lockBtn.disabled = true;
       return;
     }
     const p = X.predict(mode, input, castForm.ask.value);
     if (p.error) {
       preview.innerHTML = '<p class="warn">' + esc(p.error) + '</p>';
+      renderColorPick(null);
       lockBtn.disabled = true;
       return;
     }
     preview.innerHTML = predictionHTML(p);
+    renderColorPick(p);
     lockBtn.disabled = false;
   }
 
@@ -289,7 +312,16 @@
     const movingOptions = [{ key: '', label: '不定' }].concat(YAO.map((y, i) => ({ key: String(i + 1), label: y + '爻' })));
     const group = (legend, name, options, selected) =>
       '<fieldset class="pick"><legend>' + legend + '</legend><div class="chips">' + choices('radio', name, options, selected) + '</div></fieldset>';
+    let hexOptions = '<option value="">选一卦，或在下面分别选上卦、下卦</option>';
+    for (let up = 1; up <= 8; up++) {
+      hexOptions += '<optgroup label="上' + X.GUA[up].name + '（' + X.GUA[up].image + '）">';
+      for (let low = 1; low <= 8; low++) {
+        hexOptions += '<option value="' + up + '-' + low + '">' + X.HEX_NAMES[up][low] + '（上' + X.GUA[up].name + '下' + X.GUA[low].name + '）</option>';
+      }
+      hexOptions += '</optgroup>';
+    }
     $('#gua-pick').innerHTML =
+      '<label class="field"><span class="field-label">六十四卦</span><select id="hex-select" name="hex">' + hexOptions + '</select></label>' +
       group('上卦', 'upper', guaOptions, null) +
       group('下卦', 'lower', guaOptions, null) +
       group('动爻（不知道就选「不定」）', 'moving', movingOptions, '');
@@ -572,6 +604,12 @@
         base.filter((o) => o.age != null),
         (o, p) => o.age >= p.age.lo - 7 && (p.age.hi == null || o.age <= p.age.hi + 7)
       );
+      const saidColors = (p) => p.features.filter((f) => f.kind === 'color').map((f) => f.key);
+      const anyColor = (o, p) => saidColors(p).some((k) => o.colors.includes(k));
+      const colorRows = rows
+        .filter((r) => saidColors(r.p).length && r.o.colors.length)
+        .map((r) => Object.assign({}, r, { s: Object.assign({}, r.s, { color: anyColor(r.o, r.p) }) }));
+      const expColor = expected(colorRows, base.filter((o) => o.colors.length), anyColor);
       const hitRow = (name, desc, list, key, exp) =>
         '<tr><td>' + name + '<small>' + desc + '</small></td><td class="num">' + fracText(tally(list.map((r) => r.s[key]))) + '</td><td class="num">' + (exp || noBase) + '</td></tr>';
       const hitTable =
@@ -579,6 +617,7 @@
         hitRow('性别', '断的男女和实情一致', sexRows, 'sex', expSex) +
         hitRow('年龄段', '实情落在所取卦的 20 岁一段里', bandRows, 'band', expBand) +
         hitRow('年龄细档', '看起来的岁数在细档上下各放宽 7 岁之内', nearRows, 'near', expNear) +
+        hitRow('颜色', '断的颜色里至少有一种出现', colorRows, 'color', expColor) +
         '</tbody></table></div>' +
         '<p class="hint block">对照组期望：不起卦，只按对照记录里的比例去猜，平均能中多少。命中率要明显高过它才说明断卦有用。</p>';
 
@@ -647,6 +686,7 @@
         gua: mode === 'gua' ? guaInput() : undefined,
         ask: castForm.ask.value,
         place: $('#place').value,
+        colors: pickedColors(),
       });
       state.records.push(record);
       pendingList.insertAdjacentHTML('afterbegin', pendingCardHTML(record));
@@ -834,7 +874,22 @@
   }
 
   castForm.addEventListener('input', renderPreview);
-  castForm.addEventListener('change', () => {
+  // 六十四卦下拉和上下卦单选互相带动。
+  function syncHex(target) {
+    const select = $('#hex-select');
+    if (target === select) {
+      if (!select.value) return;
+      const [up, low] = select.value.split('-');
+      castForm.querySelector('input[name="upper"][value="' + up + '"]').checked = true;
+      castForm.querySelector('input[name="lower"][value="' + low + '"]').checked = true;
+    } else if (target.name === 'upper' || target.name === 'lower') {
+      const g = guaInput();
+      select.value = g.upper && g.lower ? g.upper + '-' + g.lower : '';
+    }
+  }
+
+  castForm.addEventListener('change', (e) => {
+    syncHex(e.target);
     syncMode();
     renderPreview();
   });
