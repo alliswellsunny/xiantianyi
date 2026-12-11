@@ -1,0 +1,5 @@
+# 自己的断卦记录只留在本机，不上传
+data/
+*.tmp
+.DS_Store
+node_modules/

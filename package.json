@@ -1,0 +1,13 @@
+{
+  "name": "xiantianyi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "先天易断卦记录工具：起卦、锁定断语、记实情、统计命中率",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
