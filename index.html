@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8c2f1b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="先天易">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>先天易 · 断卦记录</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>先天易</h1>
+    <nav class="tabs" aria-label="页面">
+      <button type="button" data-tab="cast" aria-current="page">起卦</button>
+      <button type="button" data-tab="log">记录</button>
+      <button type="button" data-tab="stats">统计</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="load-error" class="banner" hidden></div>
+
+    <section id="tab-cast">
+      <form id="cast-form" class="card" autocomplete="off">
+        <h2>起卦</h2>
+
+        <div class="row">
+          <div class="seg" role="radiogroup" aria-label="取数方式">
+            <label><input type="radio" name="mode" value="time" checked><span>时间</span></label>
+            <label><input type="radio" name="mode" value="number"><span>号码</span></label>
+            <label><input type="radio" name="mode" value="gua"><span>直接给卦</span></label>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="看哪个人">
+            <label><input type="radio" name="ask" value="next" checked><span>看下一个人</span></label>
+            <label><input type="radio" name="ask" value="nth"><span>看第几个人</span></label>
+          </div>
+        </div>
+
+        <div id="gua-pick" hidden></div>
+
+        <div class="row bottom" id="raw-row">
+          <label class="field grow">
+            <span class="field-label" id="raw-label">看到的时间</span>
+            <input id="raw" name="raw" placeholder="例如 5:28" maxlength="40">
+          </label>
+          <div class="row" id="now-tools">
+            <button type="button" id="now-btn" class="btn">填入现在</button>
+            <label class="check"><input type="checkbox" id="h24"> 24 小时制</label>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">地点或场景（选填）</span>
+          <input id="place" name="place" placeholder="例如 公交站、小区门口" maxlength="40">
+        </label>
+
+        <div id="preview" aria-live="polite"></div>
+
+        <div class="row end">
+          <span class="hint">先锁定，再看人。锁定后断语不能改。</span>
+          <button type="submit" class="btn primary" id="lock-btn" disabled>锁定断语</button>
+        </div>
+      </form>
+
+      <section class="card">
+        <h2>待观察 <span class="count" id="pending-count"></span></h2>
+        <p class="empty" id="pending-empty">没有待观察的断语。</p>
+        <div id="pending-list"></div>
+      </section>
+
+      <details class="card" id="baseline">
+        <summary>记一条对照（不起卦）</summary>
+        <p class="hint block">在同一个地方不起卦，直接记下一个出现的人。对照记录用来算基准：这里本来有多少男女、多少老人、多少人穿黑衣服。断卦要比这个基准准才算数。</p>
+        <label class="field">
+          <span class="field-label">地点或场景（选填）</span>
+          <input id="baseline-place" placeholder="例如 公交站、小区门口" maxlength="40">
+        </label>
+        <div id="baseline-form"></div>
+      </details>
+    </section>
+
+    <section id="tab-log" hidden></section>
+    <section id="tab-stats" hidden></section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="engine.js"></script>
+  <script src="records.js"></script>
+  <script src="history.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
