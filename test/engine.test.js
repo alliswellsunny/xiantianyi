@@ -167,9 +167,29 @@ test('取人依据', () => {
 
 test('卦带出的象', () => {
   const keys = (p) => p.features.map((f) => f.key).sort();
-  assert.deepEqual(keys(X.predict('time', '4:16', 'next')), ['black', 'white']); // 坎、乾
+  assert.deepEqual(keys(X.predict('time', '4:16', 'next')), ['black', 'gold', 'white']); // 坎、乾
   assert.deepEqual(keys(X.predict('time', '4:47', 'next')), ['carry', 'gray', 'vehicle']); // 震、艮
   assert.deepEqual(keys(X.predict('time', '12:38', 'nth')), ['phone', 'red', 'yellow']); // 离、坤
+});
+
+test('颜色选项是赤橙黄绿青蓝紫黑白灰金粉棕', () => {
+  assert.equal(X.OBSERVABLE.colors.map((c) => c.label).join(''), '赤橙黄绿青蓝紫黑白灰金粉棕');
+  const colorKeys = X.OBSERVABLE.colors.map((c) => c.key);
+  X.FEATURES.filter((f) => f.kind === 'color').forEach((f) => assert.ok(colorKeys.includes(f.key), f.key));
+});
+
+test('锁定前手改断语颜色', () => {
+  const p = X.predict('number', '296', 'next'); // 天泽履，规则带出金、白
+  const q = X.withColors(p, ['black', 'white']);
+  const colors = q.features.filter((f) => f.kind === 'color');
+  assert.deepEqual(colors.map((f) => f.key), ['black', 'white']);
+  assert.deepEqual(colors[0], { key: 'black', label: '黑色', kind: 'color', from: [] });
+  assert.deepEqual(colors[1].from, [1, 2]); // 规则带出的保留来源卦
+  assert.ok(q.features.some((f) => f.key === 'phone')); // 特征不受影响
+  assert.ok(p.features.some((f) => f.key === 'gold')); // 原断语不被改动
+  assert.deepEqual(X.withColors(p, []).features.filter((f) => f.kind === 'color'), []);
+  assert.deepEqual(X.withColors(p, ['nope']).features.filter((f) => f.kind === 'color'), []);
+  assert.equal(X.score(q, { sex: '男', age: 66, colors: ['black'], tags: [] }).features.black, true);
 });
 
 test('打分', () => {

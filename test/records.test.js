@@ -12,6 +12,15 @@ function locked(raw) {
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
+test('锁定时带上手改的断语颜色', () => {
+  const body = { mode: 'number', raw: '296', ask: 'next' };
+  const said = (r) => r.prediction.features.filter((f) => f.kind === 'color').map((f) => f.key);
+  assert.deepEqual(said(R.createPrediction(body, T0)), ['gold', 'white']);
+  assert.deepEqual(said(R.createPrediction(Object.assign({ colors: ['black'] }, body), T0)), ['black']);
+  const imported = R.mergeImport([], [R.createPrediction(Object.assign({ colors: ['black'] }, body), T0)]);
+  assert.equal(imported.added, 1);
+});
+
 test('新记录全部导入', () => {
   const a = locked();
   const b = R.createBaseline({ observed: { sex: '男', age: 40 } }, T0);

@@ -57,12 +57,14 @@
   }
 
   // 锁定一条断语。断语按规则算出后存下，之后不能再改。
+  // body.colors 给了就用它作断语颜色（锁定前手改的），没给就用规则带出的。
   function createPrediction(body, now) {
     const b = body || {};
     const mode = b.mode === 'number' || b.mode === 'gua' ? b.mode : 'time';
     const input = mode === 'gua' ? b.gua : cleanText(b.raw, 40);
-    const prediction = X.predict(mode, input, b.ask);
+    let prediction = X.predict(mode, input, b.ask);
     if (prediction.error) fail(400, prediction.error);
+    if (Array.isArray(b.colors)) prediction = X.withColors(prediction, b.colors);
     return {
       id: uuid(),
       type: 'predict',

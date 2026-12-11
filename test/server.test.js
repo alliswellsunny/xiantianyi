@@ -41,7 +41,7 @@ test('锁定断语、记实情，记录写进文件', async () => {
 
     const id = locked.data.id;
     const saved = await call('PUT', '/api/records/' + id + '/observation', {
-      observed: { sex: '女', age: '66', colors: ['yellow', 'purple'], tags: ['phone'], note: ' 白头发 ' },
+      observed: { sex: '女', age: '66', colors: ['yellow', 'magenta'], tags: ['phone'], note: ' 白头发 ' },
     });
     assert.equal(saved.status, 200);
     assert.equal(saved.data.status, 'done');
