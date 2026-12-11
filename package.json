@@ -5,7 +5,8 @@
   "description": "先天易断卦记录工具：起卦、锁定断语、记实情、统计命中率",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "deploy": "node --test && git push origin main && git push origin $(git subtree split --prefix public main):refs/heads/gh-pages"
   },
   "engines": {
     "node": ">=18"
